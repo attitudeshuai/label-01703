@@ -26,7 +26,7 @@ function initApp() {
         initParticles();
         
         // 数据完整性检查
-        const integrity = Storage.validateIntegrity();
+        const integrity = LotteryStorage.validateIntegrity();
         if (!integrity.valid) {
             Logger.warn('Data integrity issues detected on startup');
         }
@@ -41,11 +41,11 @@ function initApp() {
         renderParticipantList();
         
         // 初始化3D球体
-        const participants = Storage.getAvailableParticipants();
+        const participants = LotteryStorage.getAvailableParticipants();
         Lottery.initSphere(participants);
         
         // 输出统计信息
-        const stats = Storage.getStats();
+        const stats = LotteryStorage.getStats();
         Logger.info('Application initialized', stats);
         
     } catch (error) {
@@ -74,7 +74,7 @@ function initParticles() {
  */
 function loadSettings() {
     try {
-        const settings = Storage.getSettings();
+        const settings = LotteryStorage.getSettings();
         
         // 应用背景图片
         if (settings.backgroundImage) {
@@ -101,7 +101,7 @@ function loadSettings() {
  */
 function renderPrizeList() {
     try {
-        const prizes = Storage.getPrizes();
+        const prizes = LotteryStorage.getPrizes();
         const container = document.getElementById('prizeList');
         
         if (!container) {
@@ -151,7 +151,7 @@ function renderPrizeList() {
  */
 function renderParticipantList() {
     try {
-        const participants = Storage.getParticipants();
+        const participants = LotteryStorage.getParticipants();
         const container = document.getElementById('participantList');
         const countEl = document.getElementById('participantCount');
         
@@ -217,7 +217,7 @@ function selectPrize(prizeId) {
             return;
         }
         
-        const prizes = Storage.getPrizes();
+        const prizes = LotteryStorage.getPrizes();
         const prize = prizes.find(p => p.id === prizeId);
         
         if (!prize) {
@@ -243,7 +243,7 @@ function selectPrize(prizeId) {
         
         // 启用抽奖按钮
         const lotteryBtn = document.getElementById('lotteryBtn');
-        const availableParticipants = Storage.getAvailableParticipants();
+        const availableParticipants = LotteryStorage.getAvailableParticipants();
         
         if (lotteryBtn) {
             if (availableParticipants.length === 0) {
@@ -288,14 +288,14 @@ async function toggleLottery() {
         
         if (!isLotteryRunning) {
             // 开始抽奖
-            const availableParticipants = Storage.getAvailableParticipants();
+            const availableParticipants = LotteryStorage.getAvailableParticipants();
             
             if (availableParticipants.length === 0) {
                 showToast('没有可参与抽奖的人员', 'warning');
                 return;
             }
             
-            const settings = Storage.getSettings();
+            const settings = LotteryStorage.getSettings();
             const started = Lottery.start(currentPrizeId, availableParticipants, settings.lotterySpeed);
             
             if (started) {
@@ -310,16 +310,16 @@ async function toggleLottery() {
             lotteryBtn.disabled = true;
             lotteryBtnText.textContent = '抽取中...';
             
-            const availableParticipants = Storage.getAvailableParticipants();
+            const availableParticipants = LotteryStorage.getAvailableParticipants();
             const winner = await Lottery.stop(availableParticipants);
             
             if (winner) {
                 try {
                     // 记录中奖
-                    Storage.addWinner(currentPrizeId, winner);
+                    LotteryStorage.addWinner(currentPrizeId, winner);
                     
                     // 显示中奖结果
-                    const prizes = Storage.getPrizes();
+                    const prizes = LotteryStorage.getPrizes();
                     const prize = prizes.find(p => p.id === currentPrizeId);
                     
                     if (prize) {
@@ -331,7 +331,7 @@ async function toggleLottery() {
                     renderParticipantList();
                     
                     // 检查奖品是否抽完
-                    const updatedPrize = Storage.getPrizes().find(p => p.id === currentPrizeId);
+                    const updatedPrize = LotteryStorage.getPrizes().find(p => p.id === currentPrizeId);
                     const prizeInfoEl = document.getElementById('currentPrizeInfo');
                     const prizeNameEl = document.getElementById('currentPrizeName');
                     
@@ -345,7 +345,7 @@ async function toggleLottery() {
                     }
                     
                     // 重新初始化3D球体（移除已中奖者）
-                    const newAvailable = Storage.getAvailableParticipants();
+                    const newAvailable = LotteryStorage.getAvailableParticipants();
                     Lottery.initSphere(newAvailable);
                     
                     if (newAvailable.length === 0) {
@@ -363,7 +363,7 @@ async function toggleLottery() {
             lotteryBtnText.textContent = '开始抽奖';
             
             // 重新检查按钮状态
-            const newAvailable = Storage.getAvailableParticipants();
+            const newAvailable = LotteryStorage.getAvailableParticipants();
             if (currentPrizeId && newAvailable.length > 0) {
                 lotteryBtn.disabled = false;
             }
@@ -493,7 +493,7 @@ function addPrize() {
             return;
         }
         
-        Storage.addPrize({ name, count });
+        LotteryStorage.addPrize({ name, count });
         renderPrizeList();
         closeModal('addPrizeModal');
         showToast('奖品添加成功', 'success');
@@ -519,7 +519,7 @@ async function deletePrize(prizeId) {
             return;
         }
         
-        Storage.deletePrize(prizeId);
+        LotteryStorage.deletePrize(prizeId);
         
         if (currentPrizeId === prizeId) {
             currentPrizeId = null;
@@ -591,11 +591,11 @@ async function generateRandomParticipants() {
             });
         }
         
-        Storage.addParticipants(participants);
+        LotteryStorage.addParticipants(participants);
         renderParticipantList();
         
         // 更新3D球体
-        const available = Storage.getAvailableParticipants();
+        const available = LotteryStorage.getAvailableParticipants();
         Lottery.initSphere(available);
         
         showToast(`成功生成 ${num} 名参与者`, 'success');
@@ -763,11 +763,11 @@ function handleFileUpload(event) {
                 return;
             }
             
-            Storage.addParticipants(participants);
+            LotteryStorage.addParticipants(participants);
             renderParticipantList();
             
             // 更新3D球体
-            const available = Storage.getAvailableParticipants();
+            const available = LotteryStorage.getAvailableParticipants();
             Lottery.initSphere(available);
             
             let message = `成功导入 ${participants.length} 名参与者`;
@@ -799,7 +799,7 @@ async function clearParticipants() {
             return;
         }
         
-        const count = Storage.getParticipants().length;
+        const count = LotteryStorage.getParticipants().length;
         if (count === 0) {
             showToast('名单已经是空的', 'warning');
             return;
@@ -810,7 +810,7 @@ async function clearParticipants() {
             return;
         }
         
-        Storage.clearParticipants();
+        LotteryStorage.clearParticipants();
         renderParticipantList();
         Lottery.initSphere([]);
         showToast('参与者已清空', 'success');
@@ -827,8 +827,8 @@ async function clearParticipants() {
  */
 function showWinnerListModal() {
     try {
-        const winners = Storage.getWinners();
-        const prizes = Storage.getPrizes();
+        const winners = LotteryStorage.getWinners();
+        const prizes = LotteryStorage.getPrizes();
         const container = document.getElementById('winnerListContainer');
         
         if (!container) {
@@ -883,8 +883,8 @@ function showWinnerListModal() {
  */
 function exportWinnerList() {
     try {
-        const winners = Storage.getWinners();
-        const prizes = Storage.getPrizes();
+        const winners = LotteryStorage.getWinners();
+        const prizes = LotteryStorage.getPrizes();
         
         const prizeIds = Object.keys(winners);
         if (prizeIds.length === 0) {
@@ -940,7 +940,7 @@ function exportWinnerList() {
  */
 function showSettingsModal() {
     try {
-        const settings = Storage.getSettings();
+        const settings = LotteryStorage.getSettings();
         const speedSelect = document.getElementById('lotterySpeed');
         
         if (speedSelect) {
@@ -1055,7 +1055,7 @@ function clearBgPreview() {
  */
 function saveSettings() {
     try {
-        const settings = Storage.getSettings();
+        const settings = LotteryStorage.getSettings();
         const speedSelect = document.getElementById('lotterySpeed');
         
         if (speedSelect) {
@@ -1072,7 +1072,7 @@ function saveSettings() {
             Logger.action('UPDATE_BACKGROUND', { applied: true });
         }
         
-        Storage.saveSettings(settings);
+        LotteryStorage.saveSettings(settings);
         
         // 重置预览状态
         pendingBackgroundImage = null;
@@ -1100,7 +1100,7 @@ async function resetAllData() {
             return;
         }
         
-        const stats = Storage.getStats();
+        const stats = LotteryStorage.getStats();
         
         const message = `确定要重置所有数据吗？<br><br>将清除：<br>• <strong>${stats.prizesCount}</strong> 个奖品<br>• <strong>${stats.participantsCount}</strong> 名参与者<br>• <strong>${stats.winnersCount}</strong> 条中奖记录`;
         
@@ -1109,7 +1109,7 @@ async function resetAllData() {
             return;
         }
         
-        Storage.resetAll();
+        LotteryStorage.resetAll();
         currentPrizeId = null;
         
         // 重置UI
@@ -1312,7 +1312,7 @@ document.addEventListener('keydown', (e) => {
     if (e.ctrlKey && e.code === 'KeyD') {
         e.preventDefault();
         console.log('=== Debug Info ===');
-        console.log('Storage Stats:', Storage.getStats());
+        console.log('Storage Stats:', LotteryStorage.getStats());
         console.log('Lottery State:', Lottery.getState());
         console.log('Current Prize ID:', currentPrizeId);
         console.log('Is Running:', isLotteryRunning);
@@ -1342,10 +1342,10 @@ window.addEventListener('beforeunload', (e) => {
 
 // 导出调试接口
 window.LotteryDebug = {
-    getStats: () => Storage.getStats(),
+    getStats: () => LotteryStorage.getStats(),
     getLogs: () => Logger.getLogs(),
     exportLogs: () => Logger.export(),
-    validateData: () => Storage.validateIntegrity(),
+    validateData: () => LotteryStorage.validateIntegrity(),
     getState: () => ({
         currentPrizeId,
         isLotteryRunning,

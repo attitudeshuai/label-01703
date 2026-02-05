@@ -11,7 +11,7 @@ const StorageKeys = {
     SETTINGS: 'lottery_settings'
 };
 
-const Storage = {
+const LotteryStorage = {
     /**
      * 安全读取LocalStorage
      */
