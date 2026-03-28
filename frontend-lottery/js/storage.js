@@ -295,8 +295,9 @@ const LotteryStorage = {
      * 获取可参与抽奖的人员（未中奖）
      */
     getAvailableParticipants() {
-        const available = this.getParticipants().filter(p => !p.hasWon);
-        Logger.debug('Get available participants', { count: available.length });
+        const all = this.getParticipants();
+        const available = all.filter(p => !p.hasWon);
+        Logger.debug('Get available participants', { total: all.length, available: available.length });
         return available;
     },
 
@@ -332,11 +333,11 @@ const LotteryStorage = {
             throw new Error('中奖数据无效');
         }
         
-        // 检查是否已中奖
-        const existingParticipant = this.getParticipants().find(p => p.id === participant.id);
-        if (existingParticipant?.hasWon) {
-            Logger.error('Participant already won', { participantId: participant.id });
-            throw new Error('该参与者已中奖');
+        // 先标记参与者已中奖，防止重复中奖
+        const marked = this.markParticipantWon(participant.id);
+        if (!marked) {
+            Logger.warn('Participant already won', { participantId: participant.id });
+            throw new Error('该参与者已经中奖过了');
         }
         
         const winners = this.getWinners();
@@ -351,9 +352,6 @@ const LotteryStorage = {
         
         winners[prizeId].push(winnerRecord);
         this.saveWinners(winners);
-        
-        // 标记参与者已中奖
-        this.markParticipantWon(participant.id);
         
         // 更新奖品已抽取数量
         const prizes = this.getPrizes();
