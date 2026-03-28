@@ -295,8 +295,9 @@ const LotteryStorage = {
      * 获取可参与抽奖的人员（未中奖）
      */
     getAvailableParticipants() {
-        const available = this.getParticipants().filter(p => !p.hasWon);
-        Logger.debug('Get available participants', { count: available.length });
+        const all = this.getParticipants();
+        const available = all.filter(p => !p.hasWon);
+        Logger.debug('Get available participants', { total: all.length, available: available.length });
         return available;
     },
 
@@ -332,16 +333,24 @@ const LotteryStorage = {
             throw new Error('中奖数据无效');
         }
         
-        // 检查是否已中奖
-        const existingParticipant = this.getParticipants().find(p => p.id === participant.id);
-        if (existingParticipant?.hasWon) {
-            Logger.error('Participant already won', { participantId: participant.id });
-            throw new Error('该参与者已中奖');
-        }
-        
         const winners = this.getWinners();
         if (!winners[prizeId]) {
             winners[prizeId] = [];
+        }
+        
+        // 检查该参与者是否已经中过该奖品
+        const alreadyWon = winners[prizeId].some(w => w.id === participant.id);
+        if (alreadyWon) {
+            Logger.warn('Participant already won this prize', { participantId: participant.id, prizeId });
+            throw new Error('该参与者已中过此奖品');
+        }
+        
+        // 检查该参与者是否已经中过任何奖品
+        const allWinners = Object.values(winners).flat();
+        const alreadyWonAny = allWinners.some(w => w.id === participant.id);
+        if (alreadyWonAny) {
+            Logger.warn('Participant already won any prize', { participantId: participant.id });
+            throw new Error('该参与者已中奖，不能重复中奖');
         }
         
         const winnerRecord = {
@@ -351,9 +360,6 @@ const LotteryStorage = {
         
         winners[prizeId].push(winnerRecord);
         this.saveWinners(winners);
-        
-        // 标记参与者已中奖
-        this.markParticipantWon(participant.id);
         
         // 更新奖品已抽取数量
         const prizes = this.getPrizes();
