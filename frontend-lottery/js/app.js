@@ -317,6 +317,8 @@ async function toggleLottery() {
                 try {
                     // 记录中奖
                     LotteryStorage.addWinner(currentPrizeId, winner);
+                    // 标记参与者已中奖
+                    LotteryStorage.markParticipantWon(winner.id);
                     
                     // 显示中奖结果
                     const prizes = LotteryStorage.getPrizes();
